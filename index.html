@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一周排课表</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --line:#e5e7eb;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --green:#dcfce7;
+      --green-border:#86efac;
+      --green-text:#166534;
+      --blue:#dbeafe;
+      --blue-border:#60a5fa;
+      --blue-text:#1d4ed8;
+      --gray:#f8fafc;
+      --btn:#2563eb;
+      --btn2:#16a34a;
+      --danger:#ef4444;
+      --shadow:0 10px 28px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      color:var(--text);
+      background:linear-gradient(135deg,#f8fafc,#eef4ff);
+    }
+    .wrap{width:min(1180px,95vw); margin:20px auto 42px;}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .header{
+      padding:18px 18px 8px 18px;
+    }
+    .badge{
+      display:inline-block;
+      font-size:12px;
+      font-weight:700;
+      color:#4f46e5;
+      background:#eef2ff;
+      padding:6px 10px;
+      border-radius:999px;
+      margin-bottom:10px;
+    }
+    h1{margin:0 0 8px 0; font-size:28px;}
+    .sub{color:var(--muted); font-size:14px; line-height:1.7;}
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      padding:12px 18px 16px 18px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .controls-left, .controls-right{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    button, .btnlike{
+      border:0;
+      border-radius:12px;
+      padding:10px 14px;
+      font-size:14px;
+      font-weight:650;
+      cursor:pointer;
+      transition:.15s ease;
+    }
+    button:hover, .btnlike:hover{transform:translateY(-1px)}
+    .primary{background:var(--btn); color:#fff;}
+    .secondary{background:var(--btn2); color:#fff;}
+    .ghost{background:#fff; color:#374151; border:1px solid var(--line);}
+    .danger{background:#fef2f2; color:#b91c1c;}
+    input[type="text"]{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:14px;
+      min-width:180px;
+      outline:none;
+      background:#fff;
+    }
+    input[type="text"]:focus{border-color:#93c5fd; box-shadow:0 0 0 3px #dbeafe;}
+    .legend{
+      display:flex; flex-wrap:wrap; gap:18px;
+      padding:0 18px 14px 18px; color:var(--muted); font-size:13px;
+    }
+    .legend .item{display:flex; align-items:center; gap:6px;}
+    .sw{
+      width:13px; height:13px; border-radius:4px; border:1px solid var(--line); background:white;
+    }
+    .sw.free{background:var(--green); border-color:var(--green-border);}
+    .sw.sel{background:var(--blue); border-color:var(--blue-border);}
+    .sw.disabled{background:var(--gray);}
+    .table-wrap{overflow:auto;}
+    table{width:100%; border-collapse:separate; border-spacing:0; min-width:820px; table-layout:fixed;}
+    thead th{
+      position:sticky; top:0; z-index:2;
+      background:#ffffffef; backdrop-filter:blur(8px);
+      font-size:14px; height:56px; border-bottom:1px solid var(--line);
+    }
+    th, td{border-right:1px solid var(--line);}
+    th:last-child, td:last-child{border-right:none;}
+    thead th:first-child{width:92px;}
+    tbody th{
+      background:#fff;
+      color:#6b7280;
+      font-size:12px;
+      border-bottom:1px solid var(--line);
+      font-weight:600;
+    }
+    tbody td{
+      height:48px;
+      text-align:center;
+      border-bottom:1px solid var(--line);
+      background:#f8fafc;
+      color:#9ca3af;
+      transition:.12s ease;
+      user-select:none;
+    }
+    td.disabled{background:#f8fafc; color:#cbd5e1;}
+    td.free{
+      background:var(--green);
+      color:var(--green-text);
+      cursor:pointer;
+      box-shadow:inset 0 0 0 1px var(--green-border);
+    }
+    td.free:hover{box-shadow:inset 0 0 0 2px #4ade80;}
+    td.selected{
+      background:var(--blue) !important;
+      color:var(--blue-text) !important;
+      cursor:pointer;
+      box-shadow:inset 0 0 0 2px var(--blue-border);
+    }
+    td .celltext{font-size:12px; font-weight:750;}
+    .summary{
+      margin-top:16px;
+      padding:16px 18px;
+    }
+    .summary h2{margin:0 0 10px 0; font-size:18px;}
+    .summary-box{
+      background:#fbfdff; border:1px solid var(--line); border-radius:14px;
+      padding:14px; color:#374151; font-size:14px; line-height:1.8; white-space:pre-wrap;
+    }
+    .tip{
+      margin-top:10px; color:#94a3b8; font-size:12px;
+    }
+    .hidden{display:none !important;}
+    @media (max-width:720px){
+      h1{font-size:22px;}
+      .controls{align-items:flex-start;}
+      .controls-left, .controls-right{width:100%;}
+      .controls-right input{flex:1; min-width:0;}
+      .wrap{margin-top:12px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <div class="badge" id="modeBadge">老师模式</div>
+        <h1 id="pageTitle">一周排课表</h1>
+        <div class="sub" id="pageSub">老师先标记自己的空闲时间（绿色）。网页部署到公网后，才能生成学生可打开的选课链接。</div>
+        <div id="deployStatus" style="margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:650;"></div>
+      </div>
+
+      <div class="controls">
+        <div class="controls-left" id="teacherControls">
+          <button class="ghost" id="clearFreeBtn">清空空闲时间</button>
+          <button class="secondary" id="copyStudentLinkBtn">复制学生选课链接</button>
+          <button class="primary" id="openStudentLinkBtn">预览学生端</button>
+        </div>
+
+        <div class="controls-right hidden" id="studentControls">
+          <input type="text" id="studentName" placeholder="填写姓名（可选）" />
+          <button class="ghost" id="clearSelectedBtn">清空已选</button>
+          <button class="secondary" id="copyResultTextBtn">复制文字结果</button>
+          <button class="primary" id="copyReturnLinkBtn">复制回传链接</button>
+        </div>
+
+        <div class="controls-right hidden" id="resultControls">
+          <button class="secondary" id="copyResultTextBtn2">复制文字结果</button>
+          <button class="primary" id="copyCurrentLinkBtn">复制当前链接</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="item"><span class="sw disabled"></span>不可选</div>
+        <div class="item"><span class="sw free"></span>老师有空</div>
+        <div class="item"><span class="sw sel"></span>学生已选上课</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>周一</th>
+              <th>周二</th>
+              <th>周三</th>
+              <th>周四</th>
+              <th>周五</th>
+              <th>周六</th>
+              <th>周日</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary">
+        <h2 id="summaryTitle">当前信息</h2>
+        <div class="summary-box" id="summaryText">尚未选择。</div>
+        <div class="tip" id="tipText">
+          建议先部署到 GitHub Pages，再复制学生选课链接发给同学。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const START_HOUR = 7;
+    const END_HOUR = 24; // 24:00 ending, so rows are 07-08 ... 23-24
+    const DAYS = ['','周一','周二','周三','周四','周五','周六','周日'];
+    const TOTAL_SLOTS = (END_HOUR - START_HOUR) * 7;
+    const STORAGE_KEY = 'teacher_free_slots_v2';
+    const params = new URLSearchParams(location.search);
+
+    // modes:
+    // teacher: no free param
+    // student: free param and no selected param
+    // result: free param and selected param
+    const mode = (!params.get('free')) ? 'teacher' : (params.get('selected') ? 'result' : 'student');
+
+    let teacherFree = {};
+    let studentSelected = {};
+    let studentName = params.get('name') || '';
+
+    function slotKey(day, hour){ return `${day}-${hour}`; }
+    function formatHour(h){ return String(h).padStart(2,'0') + ':00'; }
+    function timeRange(h){ return `${formatHour(h)}–${formatHour(h+1)}`; }
+
+    function encodeBitsetFromObject(obj){
+      let bits = '';
+      for(let d=1; d<=7; d++){
+        for(let h=START_HOUR; h<END_HOUR; h++){
+          bits += obj[slotKey(d,h)] ? '1' : '0';
+        }
+      }
+      return bitsToBase64Url(bits);
+    }
+
+    function decodeBitsetToObject(str){
+      const out = {};
+      if(!str) return out;
+      const bits = base64UrlToBits(str);
+      let i = 0;
+      for(let d=1; d<=7; d++){
+        for(let h=START_HOUR; h<END_HOUR; h++){
+          if(bits[i] === '1') out[slotKey(d,h)] = true;
+          i++;
+        }
+      }
+      return out;
+    }
+
+    function bitsToBase64Url(bits){
+      while(bits.length % 8 !== 0) bits += '0';
+      let bin = '';
+      for(let i=0; i<bits.length; i+=8){
+        bin += String.fromCharCode(parseInt(bits.slice(i,i+8), 2));
+      }
+      return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }
+
+    function base64UrlToBits(base64url){
+      try{
+        let b64 = base64url.replace(/-/g,'+').replace(/_/g,'/');
+        while(b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        let bits = '';
+        for(let i=0; i<bin.length; i++){
+          bits += bin.charCodeAt(i).toString(2).padStart(8,'0');
+        }
+        return bits.slice(0, TOTAL_SLOTS);
+      }catch(e){
+        return ''.padEnd(TOTAL_SLOTS, '0');
+      }
+    }
+
+    function loadTeacherData(){
+      if(mode === 'teacher'){
+        try{
+          teacherFree = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+        }catch(e){
+          teacherFree = {};
+        }
+      }else{
+        teacherFree = decodeBitsetToObject(params.get('free'));
+        if(params.get('selected')){
+          studentSelected = decodeBitsetToObject(params.get('selected'));
+        }
+      }
+    }
+
+    function saveTeacherData(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(teacherFree));
+    }
+
+    function buildTable(){
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      for(let h=START_HOUR; h<END_HOUR; h++){
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = timeRange(h);
+        tr.appendChild(th);
+        for(let d=1; d<=7; d++){
+          const td = document.createElement('td');
+          td.dataset.day = d;
+          td.dataset.hour = h;
+          td.dataset.key = slotKey(d,h);
+          td.addEventListener('click', () => handleCellClick(td));
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function handleCellClick(td){
+      const k = td.dataset.key;
+
+      if(mode === 'teacher'){
+        if(teacherFree[k]) delete teacherFree[k];
+        else teacherFree[k] = true;
+        saveTeacherData();
+      }else if(mode === 'student'){
+        if(!teacherFree[k]) return;
+        if(studentSelected[k]) delete studentSelected[k];
+        else studentSelected[k] = true;
+      }else{
+        return;
+      }
+      render();
+    }
+
+    function render(){
+      document.querySelectorAll('#tbody td').forEach(td => {
+        const k = td.dataset.key;
+        td.className = 'disabled';
+        td.innerHTML = '';
+
+        const free = !!teacherFree[k];
+        const selected = !!studentSelected[k];
+
+        if(mode === 'teacher'){
+          if(free){
+            td.className = 'free';
+            td.innerHTML = '<span class="celltext">有空</span>';
+          }else{
+            td.className = 'disabled';
+          }
+        }else if(mode === 'student'){
+          if(free){
+            td.className = selected ? 'selected' : 'free';
+            td.innerHTML = `<span class="celltext">${selected ? '上课' : '可选'}</span>`;
+          }else{
+            td.className = 'disabled';
+          }
+        }else if(mode === 'result'){
+          if(free && selected){
+            td.className = 'selected';
+            td.innerHTML = '<span class="celltext">上课</span>';
+          }else if(free){
+            td.className = 'free';
+            td.innerHTML = '<span class="celltext">有空</span>';
+          }else{
+            td.className = 'disabled';
+          }
+        }
+      });
+
+      updateHeader();
+      updateSummary();
+    }
+
+    function groupedText(obj){
+      const rows = [];
+      for(let d=1; d<=7; d++){
+        const hours = [];
+        for(let h=START_HOUR; h<END_HOUR; h++){
+          if(obj[slotKey(d,h)]) hours.push(h);
+        }
+        if(!hours.length) continue;
+        const ranges = [];
+        let start = hours[0], prev = hours[0];
+        for(let i=1; i<=hours.length; i++){
+          const cur = hours[i];
+          if(cur !== prev + 1){
+            ranges.push(`${formatHour(start)}–${formatHour(prev+1)}`);
+            start = cur;
+          }
+          prev = cur;
+        }
+        rows.push(`${DAYS[d]}：${ranges.join('、')}`);
+      }
+      return rows.length ? rows.join('\n') : '暂无';
+    }
+
+    function updateHeader(){
+      const modeBadge = document.getElementById('modeBadge');
+      const pageTitle = document.getElementById('pageTitle');
+      const pageSub = document.getElementById('pageSub');
+
+      const teacherControls = document.getElementById('teacherControls');
+      const studentControls = document.getElementById('studentControls');
+      const resultControls = document.getElementById('resultControls');
+
+      teacherControls.classList.add('hidden');
+      studentControls.classList.add('hidden');
+      resultControls.classList.add('hidden');
+
+      if(mode === 'teacher'){
+        modeBadge.textContent = '老师模式';
+        pageTitle.textContent = '一周排课表';
+        pageSub.textContent = '老师先标记自己的空闲时间（绿色），然后复制学生选课链接发给同学。学生手机点开链接即可选择。';
+        teacherControls.classList.remove('hidden');
+      }else if(mode === 'student'){
+        modeBadge.textContent = '学生选课模式';
+        pageTitle.textContent = '请选择你的上课时间';
+        pageSub.textContent = '只能在绿色时段里选择。点绿色格子后会变成蓝色“上课”，再次点击可取消。';
+        studentControls.classList.remove('hidden');
+        document.getElementById('studentName').value = studentName || '';
+      }else{
+        modeBadge.textContent = '回传结果模式';
+        pageTitle.textContent = '学生已选上课时间';
+        pageSub.textContent = '这是同学回传给你的最终选课结果。蓝色表示已选择的上课时间。';
+        resultControls.classList.remove('hidden');
+      }
+    }
+
+    function updateSummary(){
+      const title = document.getElementById('summaryTitle');
+      const text = document.getElementById('summaryText');
+      const tip = document.getElementById('tipText');
+
+      if(mode === 'teacher'){
+        title.textContent = '老师空闲时间';
+        text.textContent = groupedText(teacherFree);
+        tip.textContent = '部署后建议点“复制学生选课链接”直接发给同学。';
+      }else if(mode === 'student'){
+        const nm = document.getElementById('studentName').value.trim();
+        title.textContent = (nm ? `${nm}的` : '') + '已选上课时间';
+        text.textContent = groupedText(studentSelected);
+        tip.textContent = '建议选好后点“复制回传链接”发给老师；也可以点“复制文字结果”直接发微信。';
+      }else{
+        const nm = studentName ? `${studentName}的` : '学生';
+        title.textContent = `${nm}上课时间`;
+        text.textContent = buildResultText();
+        tip.textContent = '你可以把当前链接保存下来，或复制文字结果做记录。';
+      }
+    }
+
+    function isPublicWeb(){
+      return location.protocol === 'https:' || location.protocol === 'http:';
+    }
+
+    function baseUrl(){
+      if(!isPublicWeb()) return '';
+      return location.origin + location.pathname;
+    }
+
+    function updateDeployStatus(){
+      const el = document.getElementById('deployStatus');
+      if(!el) return;
+
+      if(isPublicWeb()){
+        el.style.background = '#ecfdf5';
+        el.style.color = '#166534';
+        el.style.border = '1px solid #bbf7d0';
+        el.textContent = '✅ 已上线：现在生成的学生选课链接可以在其他手机上打开。';
+      }else{
+        el.style.background = '#fff7ed';
+        el.style.color = '#9a3412';
+        el.style.border = '1px solid #fed7aa';
+        el.textContent = '⚠️ 当前是本地文件模式：此时不能生成学生分享链接。请先部署到 GitHub Pages / 其他公网静态网站。';
+      }
+    }
+
+    function buildStudentLink(){
+      if(!isPublicWeb()) return '';
+      const free = encodeBitsetFromObject(teacherFree);
+      return `${baseUrl()}?free=${encodeURIComponent(free)}`;
+    }
+
+    function buildReturnLink(){
+      if(!isPublicWeb()) return '';
+      const free = encodeBitsetFromObject(teacherFree);
+      const selected = encodeBitsetFromObject(studentSelected);
+      const name = encodeURIComponent(document.getElementById('studentName').value.trim());
+      let url = `${baseUrl()}?free=${encodeURIComponent(free)}&selected=${encodeURIComponent(selected)}`;
+      if(name) url += `&name=${name}`;
+      return url;
+    }
+
+    function buildResultText(){
+      if(mode === 'teacher'){
+        return groupedText(teacherFree);
+      }else if(mode === 'student'){
+        const nm = document.getElementById('studentName').value.trim();
+        return (nm ? `${nm}的上课时间：\n` : '上课时间：\n') + groupedText(studentSelected);
+      }else{
+        const nm = studentName ? `${studentName}的上课时间：\n` : '上课时间：\n';
+        return nm + groupedText(studentSelected);
+      }
+    }
+
+    async function copyText(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        alert('已复制，可以直接发送。');
+      }catch(e){
+        prompt('复制下面的内容：', text);
+      }
+    }
+
+    document.getElementById('clearFreeBtn').addEventListener('click', () => {
+      teacherFree = {};
+      saveTeacherData();
+      render();
+    });
+
+    document.getElementById('copyStudentLinkBtn').addEventListener('click', () => {
+      if(!isPublicWeb()){
+        alert('当前还是本地 HTML 文件，生成的地址无法给别人打开。请先把 index.html 部署到公网，再从公网网页里点击“复制学生选课链接”。');
+        return;
+      }
+      if(Object.keys(teacherFree).length === 0){
+        alert('请先至少标记一个空闲时间。');
+        return;
+      }
+      copyText(buildStudentLink());
+    });
+
+    document.getElementById('openStudentLinkBtn').addEventListener('click', () => {
+      if(!isPublicWeb()){
+        alert('当前还是本地文件，必须先部署到公网后才能预览真正的学生链接。');
+        return;
+      }
+      if(Object.keys(teacherFree).length === 0){
+        alert('请先至少标记一个空闲时间。');
+        return;
+      }
+      window.open(buildStudentLink(), '_blank');
+    });
+
+    document.getElementById('studentName').addEventListener('input', () => {
+      studentName = document.getElementById('studentName').value.trim();
+      updateSummary();
+    });
+
+    document.getElementById('clearSelectedBtn').addEventListener('click', () => {
+      studentSelected = {};
+      render();
+    });
+
+    document.getElementById('copyResultTextBtn').addEventListener('click', () => {
+      copyText(buildResultText());
+    });
+
+    document.getElementById('copyReturnLinkBtn').addEventListener('click', () => {
+      if(Object.keys(studentSelected).length === 0){
+        alert('请先至少选择一个上课时段。');
+        return;
+      }
+      copyText(buildReturnLink());
+    });
+
+    document.getElementById('copyResultTextBtn2').addEventListener('click', () => {
+      copyText(buildResultText());
+    });
+
+    document.getElementById('copyCurrentLinkBtn').addEventListener('click', () => {
+      copyText(location.href);
+    });
+
+    loadTeacherData();
+    buildTable();
+    updateDeployStatus();
+    render();
+  </script>
+</body>
+</html>
